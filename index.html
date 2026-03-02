@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <meta name="theme-color" content="#1f5a3a" />
+  <title>Puerto Lobos – Área Natural Protegida</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="manifest" href="manifest.json" />
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+<header class="header">
+  <div class="header-inner">
+    <div class="seal" aria-hidden="true"></div>
+    <div class="header-txt">
+      <h1>Puerto Lobos</h1>
+      <p>Área Natural Protegida – Río Negro</p>
+    </div>
+    <button class="mode-btn" id="modeBtn" title="Modo claro/oscuro" aria-label="Modo claro/oscuro">☾</button>
+  </div>
+</header>
+
+<main id="app" class="app"></main>
+
+<nav class="bottom-nav" aria-label="Navegación">
+  <button id="navHome" onclick="go('home')"><span class="nav-ico">⌂</span><span class="nav-txt">Inicio</span></button>
+  <button id="navExplore" onclick="go('map')"><span class="nav-ico">⌖</span><span class="nav-txt">Explorar</span></button>
+  <button id="navFauna" onclick="go('fauna')"><span class="nav-ico">❖</span><span class="nav-txt">Fauna</span></button>
+  <button id="navInfo" onclick="go('emergency')"><span class="nav-ico">ⓘ</span><span class="nav-txt">Info</span></button>
+</nav>
+
+<script src="app.js"></script>
+
+<script>
+(function(){
+  if(!("serviceWorker" in navigator)) return;
+
+  function showUpdateBanner(reg){
+    // Simple, non-intrusive banner
+    let bar = document.getElementById("updateBar");
+    if(!bar){
+      bar = document.createElement("div");
+      bar.id = "updateBar";
+      bar.style.position="fixed";
+      bar.style.left="12px";
+      bar.style.right="12px";
+      bar.style.bottom="72px";
+      bar.style.zIndex="9999";
+      bar.style.padding="10px 12px";
+      bar.style.borderRadius="12px";
+      bar.style.background="rgba(31,90,58,0.95)";
+      bar.style.color="#fff";
+      bar.style.fontFamily="system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial";
+      bar.style.display="flex";
+      bar.style.justifyContent="space-between";
+      bar.style.alignItems="center";
+      bar.style.gap="10px";
+      bar.innerHTML = '<span style="font-size:14px">Actualización disponible</span>';
+      const btn = document.createElement("button");
+      btn.textContent = "Actualizar";
+      btn.style.border="0";
+      btn.style.borderRadius="10px";
+      btn.style.padding="8px 10px";
+      btn.style.fontWeight="600";
+      btn.style.cursor="pointer";
+      btn.onclick = function(){
+        if(reg && reg.waiting){
+          reg.waiting.postMessage({type:"SKIP_WAITING"});
+        }
+      };
+      bar.appendChild(btn);
+      document.body.appendChild(bar);
+    }
+  }
+
+  navigator.serviceWorker.register("./sw.js").then(function(reg){
+    // If there's a waiting worker, prompt immediately
+    if(reg.waiting) showUpdateBanner(reg);
+
+    reg.addEventListener("updatefound", function(){
+      const newWorker = reg.installing;
+      if(!newWorker) return;
+      newWorker.addEventListener("statechange", function(){
+        if(newWorker.state === "installed"){
+          if(navigator.serviceWorker.controller){
+            showUpdateBanner(reg);
+          }
+        }
+      });
+    });
+
+    // Reload once the new SW takes control
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function(){
+      if(refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    });
+  }).catch(function(err){
+    console.warn("SW registration failed:", err);
+  });
+})();
+</script>
+
+</body>
+</html>
